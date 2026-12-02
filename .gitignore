@@ -5,3 +5,8 @@ __pycache__/
 *.har
 
 .ghostapi-session-key
+
+node_modules/
+frontend-dist/
+ghostapi-verification.sqlite3
+.aws-sam/

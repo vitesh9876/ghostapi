@@ -1,0 +1,50 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: GhostAPI Studio synthetic integration demo
+Parameters:
+  SessionSecret:
+    Type: String
+    NoEcho: true
+    MinLength: 32
+Resources:
+  VerificationRegistry:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+  StudioApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: '$default'
+  StudioFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Runtime: python3.12
+      Handler: lambda_handler.handler
+      MemorySize: 512
+      Timeout: 15
+      Environment:
+        Variables:
+          GHOSTAPI_DYNAMODB_TABLE: !Ref VerificationRegistry
+          GHOSTAPI_SESSION_SECRET: !Ref SessionSecret
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+              Resource: !GetAtt VerificationRegistry.Arn
+      Events:
+        Default:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref StudioApi
+Outputs:
+  StudioUrl:
+    Value: !Sub 'https://${StudioApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/'

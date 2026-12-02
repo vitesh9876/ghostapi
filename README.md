@@ -1,38 +1,52 @@
-# GhostAPI Studio
+# GhostAPI
 
-GhostAPI Studio provides live search through the documented GitHub, Wikipedia,
-and Google Books APIs. Configure a title and query, preview results, then download
-an independent Flask application and IAM-authenticated AWS SAM package.
+Turn browser network traffic into reliable backend integrations.
+
+GhostAPI is a developer workspace for inspecting browser captures, understanding authentication dependencies, and verifying API contracts. The included demo uses a synthetic legal-records portal.
 
 ## Run locally
 
 ```sh
+npm ci
+npm run build
 python -m pip install -r requirements.txt
-python app.py
+python -m uvicorn main:app --port 8000
+```
+
+Open [GhostAPI Studio](http://localhost:8000). FastAPI serves the React and Tailwind frontend and the [OpenAPI reference](http://localhost:8000/docs).
+
+## Interview demo
+
+1. Load the built-in demo. Inspect `POST /api/demo/login` to see the session cookie and CSRF requirements.
+2. Select **Sandbox** and **Verify demo** to check the bundled offline fixtures. Open the records fixture and download the Python adapter.
+3. Switch to **Live demo** and verify again. These checks exercise the actual synthetic portal and its session middleware in-process. Verification of login includes a request without the CSRF header and a request with a token obtained from a fresh synthetic session.
+4. Select `POST /api/demo/submit`. It has no executable contract. Its verification and fixture API routes return HTTP 501.
+5. Export a sanitized HAR from the Chrome or Edge Network panel and choose **Import network capture**. Observe methods, redacted route patterns, deduplicated requests, response codes, and cookie or CSRF indicators. The file is processed in browser memory. Captures produce observations and remain pending.
+
+The adapter uses `requests` for the hosted synthetic records endpoint and loads bundled fixture data offline. Authentication fixtures contain placeholders. Arbitrary HAR destinations, cookies, tokens, or request bodies are never replayed or copied to an adapter.
+
+## Storage and deployment
+
+- **Local** uses SQLite for evidence from the fixed synthetic contracts. Override `GHOSTAPI_SQLITE_PATH` to point at a writable database location. Set `GHOSTAPI_SESSION_SECRET` for a stable signing key across local restarts.
+- **Vercel** uses the repo's FastAPI entrypoint and Vite build. It stores demo verification evidence in a signed, HTTP-only browser cookie unless DynamoDB is configured. Set a private `GHOSTAPI_SESSION_SECRET` for signing across deployments. The build supplies a deployment-specific key when the environment override is absent.
+- **AWS** includes a SAM template for API Gateway HTTP API, Lambda, and a DynamoDB evidence registry. The included function role grants only GetItem and PutItem on that table. Build the frontend before packaging. Supply a private `SessionSecret` parameter of at least 32 characters from your deployment environment.
+
+```sh
+npm ci
+npm run build
+sam validate --lint
+sam build
+sam deploy --guided
+```
+
+AWS deployment requires an AWS account and can incur charges.
+
+## Tests
+
+```sh
+npm test
+npm run build
 python -m pytest -q
 ```
 
-Open http://127.0.0.1:8000. A local process generates a temporary session signing
-key. The Vercel build generates a private signing key per deployment. Set a
-private `GHOSTAPI_SESSION_SECRET` to keep sessions across deployments or when
-running multiple workers on a different host. The portal
-contains only a demo identity, and its displayed test OTP exercises the flow
-without an email or SMS service. Google Books can use an optional
-`GOOGLE_BOOKS_API_KEY` environment variable for upstream quota.
-
-## Demo
-
-1. From Studio, choose a provider and run its prefilled search. Live results
-   are labeled **Live**. **Show sample** provides a separate offline preview.
-2. Change the application name and query and download the ZIP. Extract it,
-   install its requirements, and run its `app.py` in a separate process after
-   stopping Studio. The configured query appears in the generated form.
-3. From HAR Inspector, load the example or import a sanitized HAR exported from
-   Chrome DevTools. The Inspector processes the file locally and recognizes
-   supported GET requests by their documented endpoint. GhostCapture is also
-   available as an unpacked extension under `extension/`.
-4. From Auth Demo, request a code, enter the displayed test OTP, view the profile,
-   and sign out. The demo uses a same-origin cookie and CSRF token. It is a
-   synthetic playground and does not grant access to any external system.
-5. The exported package README covers SAM validation, build, and deployment.
-   The Lambda handler supports API Gateway REST requests with query parameter `q`.
+GitHub Actions runs both suites and checks the production frontend build on pushes and pull requests.

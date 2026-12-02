@@ -1,0 +1,5 @@
+{
+  "session": {"status": 200, "body": {"stage": "guest", "csrf": "OFFLINE_FIXTURE"}},
+  "login": {"status": 200, "body": {"stage": "authenticated", "workspace": "Synthetic portal"}},
+  "records": {"status": 200, "body": {"records": [{"id": "DEMO-101", "title": "Sample case index", "status": "open"}, {"id": "DEMO-102", "title": "Sample evidence register", "status": "closed"}]}}
+}
