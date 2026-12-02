@@ -1,4 +1,4 @@
 {
   "framework": "fastapi",
-  "buildCommand": "npm ci && npm run build && python -c \"from pathlib import Path; import secrets; Path('.ghostapi-session-key').write_text(secrets.token_urlsafe(48), encoding='utf-8')\""
+  "buildCommand": "npm ci --include=dev && npm run build && python -c \"from pathlib import Path; import secrets; Path('.ghostapi-session-key').write_text(secrets.token_urlsafe(48), encoding='utf-8')\""
 }
