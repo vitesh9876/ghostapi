@@ -3,6 +3,7 @@ import hmac
 import os
 import secrets
 import time
+from pathlib import Path
 
 from flask import Blueprint, current_app, jsonify, request, session
 
@@ -18,7 +19,7 @@ def guard():
         token = request.headers.get("X-CSRF-Token", "")
         expected = session.get("csrf")
         if (request.headers.get("Sec-Fetch-Site") == "cross-site"
-                or not expected or not hmac.compare_digest(expected, token)):
+                or not expected or not hmac.compare_digest(expected.encode(), token.encode())):
             return jsonify(error="Refresh the demo session to obtain a CSRF token"), 403
 
 
@@ -73,13 +74,18 @@ def logout():
 
 def configure_portal(app):
     secret = os.environ.get("GHOSTAPI_SESSION_SECRET")
-    if not os.environ.get("VERCEL"):
-        secret = secret or secrets.token_urlsafe(32)
+    on_vercel = bool(os.environ.get("VERCEL"))
+    if not secret and on_vercel:
+        path = Path(__file__).with_name(".ghostapi-session-key")
+        if path.is_file():
+            secret = path.read_text(encoding="utf-8").strip()
+    if not secret and not on_vercel:
+        secret = secrets.token_urlsafe(32)
     app.config.update(
         SECRET_KEY=secret,
         SESSION_COOKIE_NAME="ghostapi_demo",
         SESSION_COOKIE_HTTPONLY=True,
-        SESSION_COOKIE_SECURE=bool(os.environ.get("VERCEL")),
+        SESSION_COOKIE_SECURE=on_vercel,
         SESSION_COOKIE_SAMESITE="Strict",
     )
     app.register_blueprint(portal)

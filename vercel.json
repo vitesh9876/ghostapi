@@ -1,1 +1,4 @@
-{"framework":"flask"}
+{
+  "framework": "flask",
+  "buildCommand": "python -c \"from pathlib import Path; import secrets; Path('.ghostapi-session-key').write_text(secrets.token_urlsafe(48), encoding='utf-8')\""
+}

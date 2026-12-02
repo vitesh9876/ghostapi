@@ -13,8 +13,9 @@ python -m pytest -q
 ```
 
 Open http://127.0.0.1:8000. A local process generates a temporary session signing
-key. Set a private, stable `GHOSTAPI_SESSION_SECRET` on Vercel and on any
-multi-worker deployment to enable the synthetic authentication demo. The portal
+key. The Vercel build generates a private signing key per deployment. Set a
+private `GHOSTAPI_SESSION_SECRET` to keep sessions across deployments or when
+running multiple workers on a different host. The portal
 contains only a demo identity, and its displayed test OTP exercises the flow
 without an email or SMS service. Google Books can use an optional
 `GOOGLE_BOOKS_API_KEY` environment variable for upstream quota.
